@@ -110,6 +110,13 @@ npm install
 npm run dev
 ```
 
+If you see import/type issues related to `react` or `react-dom`, install the type definitions:
+
+```bash
+npm i --save-dev @types/react
+npm i --save-dev @types/react-dom
+```
+
 Vite prints the local URL, usually:
 
 ```text
