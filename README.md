@@ -21,6 +21,10 @@ React + TypeScript
 Chicago TNP historical trips
 ```
 
+## Screenshot
+
+![Chicago Mobility Advisor UI](assets/screenshot.png)
+
 ## Prerequisites
 
 - Go 1.22+
@@ -207,14 +211,12 @@ Chicago Transportation Network Providers Trips:
 
 https://data.cityofchicago.org/Transportation/Transportation-Network-Providers-Trips-2025-/6dvr-xwnh
 
-Open-Meteo:
-
-https://open-meteo.com/
-
 ## Project structure
 
 ```text
 .
+├── assets/
+│   └── screenshot.png
 ├── backend/
 │   ├── cmd/
 │   │   └── importer/
