@@ -9,13 +9,18 @@ import (
 	"testing"
 	"time"
 
+	"github.com/example/chicago-mobility-advisor/backend/internal/handler"
+	"github.com/example/chicago-mobility-advisor/backend/internal/model"
+	"github.com/example/chicago-mobility-advisor/backend/internal/platform/timeutil"
+	"github.com/example/chicago-mobility-advisor/backend/internal/repository"
+	"github.com/example/chicago-mobility-advisor/backend/internal/service"
 	_ "modernc.org/sqlite"
 )
 
 func TestBuildRecommendationAdverseWeather(t *testing.T) {
-	top := TopArea{ID: 8, Name: "Near North Side", AverageTrips: 100}
-	w := Weather{Precipitation: 2.0, WindSpeed: 10, WeatherCode: 61}
-	got := BuildRecommendation(top, w, time.Now())
+	top := model.TopArea{ID: 8, Name: "Near North Side", AverageTrips: 100}
+	w := model.Weather{Precipitation: 2.0, WindSpeed: 10, WeatherCode: 61}
+	got := service.BuildRecommendation(top, w, time.Now())
 	if got.Action != "Increase vehicle availability" {
 		t.Fatalf("got %q", got.Action)
 	}
@@ -38,7 +43,8 @@ func TestTopHistoricalAreaUsesSQLRanking(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := topHistoricalArea(context.Background(), db, 1, 18) // Monday
+	repo := repository.NewTripRepository(db)
+	got, err := repo.TopHistoricalArea(context.Background(), 1, 18)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +72,8 @@ func TestTopHistoricalAreaFallsBackToNearestHourOnSameWeekday(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := topHistoricalArea(context.Background(), db, 1, 19) // Monday 19:00 has no data, 18:00 and 20:00 do
+	repo := repository.NewTripRepository(db)
+	got, err := repo.TopHistoricalArea(context.Background(), 1, 19)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +101,8 @@ func TestTopHistoricalAreaFallsBackAcrossWeekdaysWhenNeeded(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := topHistoricalArea(context.Background(), db, 3, 19) // Wednesday has no data at all
+	repo := repository.NewTripRepository(db)
+	got, err := repo.TopHistoricalArea(context.Background(), 3, 19)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +120,7 @@ func TestWeatherClientFailure(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client := &WeatherClient{BaseURL: server.URL, HTTPClient: server.Client()}
+	client := service.NewWeatherService(server.URL, server.Client())
 	if _, err := client.Current(context.Background(), 41.8, -87.6); err == nil {
 		t.Fatal("expected error")
 	}
@@ -144,17 +152,18 @@ func TestRecommendationHandlerReturns200WhenCurrentWeekdayHasNoData(t *testing.T
 	}))
 	defer weatherServer.Close()
 
-	app := &App{
-		db:            db,
-		weatherClient: &WeatherClient{BaseURL: weatherServer.URL, HTTPClient: weatherServer.Client()},
-		now: func() time.Time {
-			return time.Date(2025, 1, 6, 19, 0, 0, 0, chicagoLocation())
-		},
-	}
+	tripRepo := repository.NewTripRepository(db)
+	metaRepo := repository.NewMetaRepository(db)
+	weatherService := service.NewWeatherService(weatherServer.URL, weatherServer.Client())
+	metaService := service.NewMetaService(metaRepo, time.Now)
+	recommendationService := service.NewRecommendationService(tripRepo, weatherService, func() time.Time {
+		return time.Date(2025, 1, 6, 19, 0, 0, 0, timeutil.ChicagoLocation())
+	})
+	app := handler.NewApp(metaService, recommendationService)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/recommendation", nil)
 	rr := httptest.NewRecorder()
-	app.recommendationHandler(rr, req)
+	app.Recommendation(rr, req)
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d body=%s", rr.Code, rr.Body.String())
@@ -185,17 +194,18 @@ func TestRecommendationHandlerReturns503WhenTripsTableIsEmpty(t *testing.T) {
 	}))
 	defer weatherServer.Close()
 
-	app := &App{
-		db:            db,
-		weatherClient: &WeatherClient{BaseURL: weatherServer.URL, HTTPClient: weatherServer.Client()},
-		now: func() time.Time {
-			return time.Date(2025, 1, 8, 19, 0, 0, 0, chicagoLocation())
-		},
-	}
+	tripRepo := repository.NewTripRepository(db)
+	metaRepo := repository.NewMetaRepository(db)
+	weatherService := service.NewWeatherService(weatherServer.URL, weatherServer.Client())
+	metaService := service.NewMetaService(metaRepo, time.Now)
+	recommendationService := service.NewRecommendationService(tripRepo, weatherService, func() time.Time {
+		return time.Date(2025, 1, 8, 19, 0, 0, 0, timeutil.ChicagoLocation())
+	})
+	app := handler.NewApp(metaService, recommendationService)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/recommendation", nil)
 	rr := httptest.NewRecorder()
-	app.recommendationHandler(rr, req)
+	app.Recommendation(rr, req)
 
 	if rr.Code != http.StatusServiceUnavailable {
 		t.Fatalf("expected 503, got %d body=%s", rr.Code, rr.Body.String())
