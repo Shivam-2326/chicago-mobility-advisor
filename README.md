@@ -34,7 +34,7 @@ Chicago TNP historical trips
 ## 1. Clone and enter the project
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/Shivam-2326/chicago-mobility-advisor.git
 cd chicago-mobility-advisor
 ```
 
