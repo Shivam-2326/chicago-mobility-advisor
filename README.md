@@ -215,12 +215,33 @@ https://open-meteo.com/
 
 ```text
 .
-├── backend
-│   ├── cmd/importer
-│   ├── migrations
+├── backend/
+│   ├── cmd/
+│   │   └── importer/
+│   ├── internal/
+│   │   ├── handler/
+│   │   ├── model/
+│   │   ├── platform/
+│   │   ├── repository/
+│   │   └── service/
+│   ├── migrations/
+│   ├── go.mod
+│   ├── go.sum
 │   ├── main.go
-│   └── main_test.go
-├── frontend
-│   └── src
+│   ├── main_test.go
+│   └── mobility.db
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── models/
+│   │   ├── services/
+│   │   ├── utils/
+│   │   ├── main.tsx
+│   │   ├── styles.css
+│   │   └── vite-env.d.ts
+│   ├── index.html
+│   ├── package.json
+│   ├── package-lock.json
+│   └── tsconfig.json
 └── README.md
 ```
