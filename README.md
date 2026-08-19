@@ -25,6 +25,10 @@ Chicago TNP historical trips
 
 ![Chicago Mobility Advisor UI](assets/screenshot.png)
 
+## Additional documentation
+
+- [Architecture and AI report](assets/architecture-and-ai-report.md)
+
 ## Prerequisites
 
 - Go 1.22+
